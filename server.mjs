@@ -16,14 +16,16 @@ const MAX_LOGIN_ATTEMPTS = 5;
 const sessions = new Map();
 const loginAttempts = new Map();
 
-if (!/^[a-f0-9]{64}$/.test(PASSWORD_HASH)) throw new Error('SANCTUARY_PASSWORD_HASH must be a 64-character SHA-256 hex digest.');
+if (!/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(PASSWORD_HASH)) throw new Error('SANCTUARY_PASSWORD_HASH must be a 32-hex salt, a colon, and a 128-hex scrypt digest.');
 if (SESSION_SECRET.length < 32) throw new Error('SANCTUARY_SESSION_SECRET must contain at least 32 characters.');
 if (!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(PROMETHEUS_URL)) throw new Error('PROMETHEUS_URL must be a fixed HTTP(S) origin, without a path.');
 
 function passwordMatches(candidate) {
   if (typeof candidate !== 'string' || candidate.length === 0 || candidate.length > 1024) return false;
-  const actual = crypto.createHash('sha256').update(candidate, 'utf8').digest();
-  const expected = Buffer.from(PASSWORD_HASH, 'hex');
+  const parts = PASSWORD_HASH.split(':');
+  const salt = Buffer.from(parts[0], 'hex');
+  const expected = Buffer.from(parts[1], 'hex');
+  const actual = crypto.scryptSync(candidate, salt, expected.length);
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 function signSessionId(id) {
