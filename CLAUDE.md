@@ -265,3 +265,7 @@ Before considering a change complete:
 Use plain JavaScript and the existing CSS/HTML structure. Keep `index.html` self-contained unless the user requests a deliberate architecture change. Prefer simple, direct implementations over speculative abstractions. Do not perform opportunistic redesigns while fixing an unrelated bug.
 
 When the user asks for a larger refactor, explain the trade-offs first, preserve behavior, and split the work into verifiable steps. When uncertain about an existing behavior, inspect the code rather than guessing.
+
+## Homelab deployment context
+
+Before changing deployment, routing, environment variables, secrets, persistence or monitoring, read the private `ikoyski/myhomelab` repository's `docs/agent-start-here.md` and `docs/repository-catalog.md`, then inspect the target guest's Compose/Caddy definitions. This repository describes application code, not live runtime state. If the private deployment repository is unavailable, do not guess host/IP/port/mount/secret values or claim the service is running. Keep internal topology and private runtime values out of this repository.
