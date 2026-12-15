@@ -703,3 +703,8 @@ The project favors:
 - A visual representation that makes outages immediately noticeable
 
 The result is a tiny monitoring application with a surprisingly large personality.
+
+
+## Private access in the util-pve deployment
+
+The application itself remains a static Nginx site. In the util-pve deployment, Caddy provides HTTPS and HTTP Basic Authentication in front of the site on `https://util.pve.ikoyski.top:9447/`. The Basic Auth password hash is held in the host's untracked `.env` file and is not part of this repository. This is deployment-layer access control; no application login page or user database is required.
