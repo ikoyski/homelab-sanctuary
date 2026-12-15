@@ -59,11 +59,11 @@ function isSameOrigin(req) {
   const host = (req.headers['x-forwarded-host'] || req.headers.host || '').toString().split(',')[0].trim();
   try {
     const parsed = new URL(origin);
-    return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.host === host;
+    return parsed.protocol === 'https:' && parsed.host === host;
   } catch { return false; }
 }
 function clientKey(req) {
-  return (req.headers['x-forwarded-for'] || '').toString().split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
+  return req.socket.remoteAddress || 'unknown';
 }
 function rateLimitState(req) {
   const key = clientKey(req);
