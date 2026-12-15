@@ -110,7 +110,7 @@ http://prometheus:9090/api/v1/
 
 This avoids requiring CORS configuration in Prometheus and lets the dashboard communicate with Prometheus through a simple same-origin API.
 
-The container listens on port `3000`; util-pve publishes it on LAN port `86` and exposes it through Caddy at `https://util.pve.ikoyski.top:9447/`.
+The container listens on port `3000`; util-pve binds it to loopback port `86` for Caddy and exposes it through Caddy at `https://util.pve.ikoyski.top:9447/`.
 
 ---
 
@@ -712,7 +712,7 @@ The result is a tiny monitoring application with a surprisingly large personalit
 
 Homelab Sanctuary is protected by a server-side application-password gateway. Both the dashboard and the Prometheus API proxy require an authenticated session; the password is never stored in browser storage or sent to Prometheus.
 
-- Configure the password as a SHA-256 hash in SANCTUARY_PASSWORD_HASH.
+- Configure the password as a salted scrypt digest in SANCTUARY_PASSWORD_HASH.
 - Sessions use an HMAC-signed, HttpOnly, Secure, SameSite=Lax cookie and expire after 12 hours.
 - Five failed attempts from one client within 15 minutes trigger a 15-minute lockout.
 - Logout revokes the current in-memory session.
@@ -722,7 +722,7 @@ Generate the deployment values on util-pve; do not commit them:
 
 ```bash
 read -rsp "Sanctuary password: " SANCTUARY_PASSWORD; echo
-printf %s "$SANCTUARY_PASSWORD" | sha256sum
+printf %s "$SANCTUARY_PASSWORD" | node -e 'const c=require("node:crypto");let p="";process.stdin.setEncoding("utf8");process.stdin.on("data",d=>p+=d);process.stdin.on("end",()=>{const s=c.randomBytes(16);console.log(s.toString("hex")+":"+c.scryptSync(p,s,64).toString("hex"));p=""})'
 unset SANCTUARY_PASSWORD
 openssl rand -hex 32
 ```
