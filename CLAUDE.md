@@ -272,7 +272,7 @@ When the user asks for a larger refactor, explain the trade-offs first, preserve
 The application is served by server.mjs rather than directly by a static web server. Preserve these security invariants:
 
 - Never implement authentication as a browser-only overlay or local-storage flag. Both the dashboard and /api/v1/ Prometheus proxy must be protected server-side.
-- SANCTUARY_PASSWORD_HASH is a 64-character SHA-256 hex digest. Compare password digests with crypto.timingSafeEqual; never log or persist submitted passwords.
+- SANCTUARY_PASSWORD_HASH is a salted scrypt digest encoded as 32 hex salt characters, a colon, and 128 hex digest characters. Derive password digests with crypto.scryptSync and compare with crypto.timingSafeEqual; never log or persist submitted passwords.
 - SANCTUARY_SESSION_SECRET must be a stable secret of at least 32 characters. Do not commit it or provide a development fallback in production.
 - Session cookies must remain HttpOnly, Secure, SameSite=Lax, and scoped to /. Keep the 12-hour maximum age and invalidate server-side sessions on logout.
 - Keep login rate limiting and same-origin checks on authentication mutations.
