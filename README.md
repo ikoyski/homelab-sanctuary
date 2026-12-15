@@ -708,3 +708,11 @@ The result is a tiny monitoring application with a surprisingly large personalit
 ## Private access in the util-pve deployment
 
 The application itself remains a static Nginx site. In the util-pve deployment, Caddy provides HTTPS and HTTP Basic Authentication in front of the site on `https://util.pve.ikoyski.top:9447/`. The Basic Auth password hash is held in the host's untracked `.env` file and is not part of this repository. This is deployment-layer access control; no application login page or user database is required.
+
+## Homelab deployment context
+
+The static Homelab Sanctuary application is served from the utility stack. The deployment repository owns the Nginx container, static-file mount, Caddy route and access protection.
+
+Private deployment owner: `ikoyski/myhomelab`, `pve/util-pve/` (including the `homelab-sanctuary/` static content directory).
+
+The application repository owns application code and tests; it does not prove the deployed container, image digest, host route or current runtime health. The private homelab repository is the source of truth for deployment definitions. Read its `docs/agent-start-here.md`, `docs/repository-catalog.md`, and the target guest's local README/Compose/Caddy files before changing deployment behavior. If you cannot access that private repository, do not infer private hostnames, addresses, ports, mounts, credentials or live status. Ask for authorized context. Never publish private host mappings, OAuth identifiers, user allowlists, credentials, certificates or tunnel tokens here.
