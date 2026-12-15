@@ -6,7 +6,7 @@
 
 **Homelab Sanctuary** is a self-contained browser dashboard that visualizes the health of a homelab as an interactive 2D canvas scene. Instead of a conventional grid of status tiles, the application turns infrastructure into an animated environment where every monitored service has a visible presence.
 
-It is deliberately lightweight: the application is essentially a single `index.html`, with no build system, bundler, framework, database, or application server required. A small Node.js gateway serves the page, enforces password authentication, manages signed sessions, and proxies Prometheus' API through the same origin.
+It is deliberately lightweight: the application is essentially a single `index.html`, with no build system, bundler, framework, database, or application server required. A small Nginx configuration serves the page and proxies Prometheus' API through the same origin.
 
 ---
 
@@ -69,10 +69,9 @@ Homelab Sanctuary intentionally keeps the runtime architecture small:
                                     │
                                     ▼
                          ┌─────────────────────┐
-                         │  Node.js gateway    │
+                         │        Nginx        │
                          │                     │
                          │  Static files       │
-                         │  Session auth       │
                          │  /api/v1 proxy      │
                          └──────────┬──────────┘
                                     │
@@ -102,7 +101,7 @@ The browser requests:
 
 from the same origin that serves the dashboard.
 
-The gateway forwards that path to:
+Nginx forwards that path to:
 
 ```text
 http://prometheus:9090/api/v1/
@@ -110,7 +109,7 @@ http://prometheus:9090/api/v1/
 
 This avoids requiring CORS configuration in Prometheus and lets the dashboard communicate with Prometheus through a simple same-origin API.
 
-The container listens on port `3000`; util-pve binds it to loopback port `86` for Caddy and exposes it through Caddy at `https://util.pve.ikoyski.top:9447/`.
+The repository's `nginx.conf` listens on port `80` inside the container. If Docker publishes it as `86:80`, the dashboard is available on port **8088** from the LAN.
 
 ---
 
@@ -121,9 +120,7 @@ The repository is intentionally tiny:
 ```text
 homelab-sanctuary/
 ├── index.html       # Entire dashboard: UI, renderer, scenes and monitoring logic
-├── Dockerfile       # Minimal Node.js runtime image
-├── server.mjs       # Login, sessions, static files and Prometheus proxy
-├── login.html       # Jarvis-inspired sign-in page
+├── nginx.conf       # Static-file server + Prometheus reverse proxy
 ├── CLAUDE.md        # Developer/AI-agent architecture and modification guide
 ├── README.md        # Project documentation
 └── LICENSE          # GNU GPL v3
@@ -708,23 +705,6 @@ The project favors:
 The result is a tiny monitoring application with a surprisingly large personality.
 
 
-## Private sign-in and sessions
+## Private access in the util-pve deployment
 
-Homelab Sanctuary is protected by a server-side application-password gateway. Both the dashboard and the Prometheus API proxy require an authenticated session; the password is never stored in browser storage or sent to Prometheus.
-
-- Configure the password as a salted scrypt digest in SANCTUARY_PASSWORD_HASH.
-- Sessions use an HMAC-signed, HttpOnly, Secure, SameSite=Lax cookie and expire after 12 hours.
-- Five failed attempts from one client within 15 minutes trigger a 15-minute lockout.
-- Logout revokes the current in-memory session.
-- Supply a stable signing secret through SANCTUARY_SESSION_SECRET. Active sessions are invalidated when the application restarts.
-
-Generate the deployment values on util-pve; do not commit them:
-
-```bash
-read -rsp "Sanctuary password: " SANCTUARY_PASSWORD; echo
-printf %s "$SANCTUARY_PASSWORD" | node -e 'const c=require("node:crypto");let p="";process.stdin.setEncoding("utf8");process.stdin.on("data",d=>p+=d);process.stdin.on("end",()=>{const s=c.randomBytes(16);console.log(s.toString("hex")+":"+c.scryptSync(p,s,64).toString("hex"));p=""})'
-unset SANCTUARY_PASSWORD
-openssl rand -hex 32
-```
-
-Put the resulting hash and secret in the util-pve .env file as SANCTUARY_PASSWORD_HASH and SANCTUARY_SESSION_SECRET. The container fails closed at startup if either value is missing or invalid. Serve the application through HTTPS; its session cookie is marked Secure.
+The application itself remains a static Nginx site. In the util-pve deployment, Caddy provides HTTPS and HTTP Basic Authentication in front of the site on `https://util.pve.ikoyski.top:9447/`. The Basic Auth password hash is held in the host's untracked `.env` file and is not part of this repository. This is deployment-layer access control; no application login page or user database is required.
