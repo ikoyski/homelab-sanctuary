@@ -35,8 +35,8 @@ jobs:
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/)" = "302"
           test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:3100/api/v1/query?query=probe_success')" = "401"
-          curl -fsS -c /tmp/sanctuary-cookie -H 'Origin: https://127.0.0.1:3100' -H 'Content-Type: application/json' -d '{"password":"ci-test-password"}' http://127.0.0.1:3100/api/auth/login >/dev/null
-          COOKIE="$(awk '$6 == "sanctuary.sid" {print $6 "=" $7}' /tmp/sanctuary-cookie)"
+          curl -fsS -D /tmp/sanctuary-login-headers -o /dev/null -H 'Origin: https://127.0.0.1:3100' -H 'Content-Type: application/json' -d '{"password":"ci-test-password"}' http://127.0.0.1:3100/api/auth/login
+          COOKIE="$(awk 'tolower($1) == "set-cookie:" {split($2,a,";"); print a[1]}' /tmp/sanctuary-login-headers)"
           test -n "$COOKIE"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $COOKIE" http://127.0.0.1:3100/)" = "200"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $COOKIE" 'http://127.0.0.1:3100/api/v1/query?query=probe_success')" = "200"
