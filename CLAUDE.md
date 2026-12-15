@@ -9,11 +9,11 @@ Homelab Sanctuary is a small, self-contained canvas dashboard that turns homelab
 - Main application: `index.html`.
 - Rendering: native Canvas 2D API and plain JavaScript.
 - Styling: existing CSS and the Tailwind CDN already referenced by the page.
-- Monitoring: same-origin Prometheus HTTP API, normally exposed through an Nginx reverse proxy.
-- Build tooling: no bundler, package manager, framework, or formal test runner is currently required.
-- Deployment: static files served by a web server/container; Prometheus remains a separate service.
+- Monitoring: same-origin Prometheus HTTP API, proxied by the authenticated Node.js gateway.
+- Runtime: Node.js built-in HTTP, crypto, and filesystem modules; no third-party runtime dependencies.
+- Deployment: a small Node.js container serves static files, authentication endpoints, and the Prometheus proxy; Prometheus remains a separate service.
 
-Keep the app lightweight and easy to host. Do not introduce a framework, build system, dependency, or extra service for a small change unless the user explicitly requests it or there is a clear, explained need.
+Keep the app lightweight and easy to host. The Node.js gateway is required for server-side authentication; do not add a framework or third-party runtime dependencies.
 
 ## Working rules
 
@@ -39,7 +39,7 @@ Blackbox Exporter probe
         ↓
 Prometheus scrape and time series
         ↓
-Nginx same-origin reverse proxy
+Authenticated Node.js same-origin gateway and Prometheus proxy
         ↓
 Browser query: /api/v1/query?query=probe_success
         ↓
@@ -265,3 +265,17 @@ Before considering a change complete:
 Use plain JavaScript and the existing CSS/HTML structure. Keep `index.html` self-contained unless the user requests a deliberate architecture change. Prefer simple, direct implementations over speculative abstractions. Do not perform opportunistic redesigns while fixing an unrelated bug.
 
 When the user asks for a larger refactor, explain the trade-offs first, preserve behavior, and split the work into verifiable steps. When uncertain about an existing behavior, inspect the code rather than guessing.
+
+
+## Authentication gateway
+
+The application is served by server.mjs rather than directly by a static web server. Preserve these security invariants:
+
+- Never implement authentication as a browser-only overlay or local-storage flag. Both the dashboard and /api/v1/ Prometheus proxy must be protected server-side.
+- SANCTUARY_PASSWORD_HASH is a 64-character SHA-256 hex digest. Compare password digests with crypto.timingSafeEqual; never log or persist submitted passwords.
+- SANCTUARY_SESSION_SECRET must be a stable secret of at least 32 characters. Do not commit it or provide a development fallback in production.
+- Session cookies must remain HttpOnly, Secure, SameSite=Lax, and scoped to /. Keep the 12-hour maximum age and invalidate server-side sessions on logout.
+- Keep login rate limiting and same-origin checks on authentication mutations.
+- The Prometheus proxy target must remain a fixed configured origin; never accept an upstream URL from a browser query parameter.
+- The gateway must fail closed when required authentication configuration is missing.
+- The app has no third-party Node runtime dependencies. Use Node built-ins unless a dependency is explicitly justified.
