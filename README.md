@@ -226,6 +226,18 @@ Every valid `probe_success` result with non-empty `host` and `app` labels adds t
 
 ---
 
+## Current homelab deployment boundary
+
+The Docker example above is a **generic standalone example**, not the current homelab deployment manifest. In the current homelab design:
+
+- Sanctuary's static site and Nginx API proxy run on the utility guest.
+- The browser uses the same-origin `/api/v1/` path served by Nginx.
+- Nginx forwards Prometheus API requests across the guest network to the independent monitoring guest.
+- Sanctuary does not depend on a shared Docker network with Prometheus and does not run a local Prometheus container.
+- The utility guest's resident Caddy provides its HTTPS/access-control layer; it proxies to the local Nginx service only.
+
+Guest assignments, actual mount paths, firewall policy, private addresses, authentication material and active Nginx/Caddy deployment files are owned by the private [`ikoyski/myhomelab`](https://github.com/ikoyski/myhomelab) repository. Check its current utility and monitoring guest definitions before changing deployment assumptions. These private deployment details intentionally do not belong in this public application repository.
+
 ## 🔭 Prometheus + Blackbox Exporter
 
 > **Example values only:** `192.0.2.0/24` is reserved for documentation. The target IPs and ports below are placeholders; replace them with your own probe targets and ports before using this scrape configuration.
@@ -591,10 +603,10 @@ Check these in order:
 
 1. Confirm Prometheus has a `probe_success` series for the service.
 2. Confirm the series contains non-empty `host` and `app` labels. The dashboard discovers these labels dynamically.
-4. Confirm `value[1]` changes from `"1"` to another value when the service is unavailable.
-5. Open the dashboard's `/api/v1/query?query=probe_success` endpoint through the same origin and inspect the returned JSON.
-6. Confirm the dashboard's Nginx container can resolve and reach `prometheus:9090`.
-7. Confirm the Nginx container and Prometheus container share the same Docker network.
+3. Confirm `value[1]` changes from `"1"` to another value when the service is unavailable.
+4. Open the dashboard's `/api/v1/query?query=probe_success` endpoint through the same origin and inspect the returned JSON.
+5. Confirm the Nginx upstream matches the actual Prometheus endpoint configured for this deployment.
+6. A shared Docker network and the service name `prometheus:9090` are valid only for the generic single-host example above. In the split-guest homelab deployment, verify that the configured Prometheus guest endpoint is reachable from Nginx and that the guest firewall permits the connection.
 
 A useful mental model is:
 
@@ -705,14 +717,10 @@ The project favors:
 The result is a tiny monitoring application with a surprisingly large personality.
 
 
-## Private access in the util-pve deployment
-
-The application itself remains a static Nginx site. In the util-pve deployment, Caddy provides HTTPS and HTTP Basic Authentication in front of the site on `https://util.pve.ikoyski.top:9447/`. The Basic Auth password hash is held in the host's untracked `.env` file and is not part of this repository. This is deployment-layer access control; no application login page or user database is required.
-
 ## Homelab deployment context
 
-The static Homelab Sanctuary application is served from the utility stack. The deployment repository owns the Nginx container, static-file mount, Caddy route and access protection.
+The application is a static Nginx site with a same-origin Prometheus API proxy. In the current private homelab, the web tier is hosted on the utility guest and the Prometheus backend is hosted on the separate monitoring guest. The proxy crosses the guest network; there is no shared Docker network between these guests.
 
-Private deployment owner: `ikoyski/myhomelab`, `pve/util-pve/` (including the `homelab-sanctuary/` static content directory).
+The private deployment owner is `ikoyski/myhomelab`. It owns guest placement, Compose, host-local mounts, Caddy ingress, authentication snippets, firewall rules and live deployment status. This public repository owns the app code and generic Nginx behavior only.
 
-The application repository owns application code and tests; it does not prove the deployed container, image digest, host route or current runtime health. The private homelab repository is the source of truth for deployment definitions. Read its `docs/agent-start-here.md`, `docs/repository-catalog.md`, and the target guest's local README/Compose/Caddy files before changing deployment behavior. If you cannot access that private repository, do not infer private hostnames, addresses, ports, mounts, credentials or live status. Ask for authorized context. Never publish private host mappings, OAuth identifiers, user allowlists, credentials, certificates or tunnel tokens here.
+Read the private repository's `docs/agent-start-here.md`, `docs/architecture.md`, `pve/util-pve/README.md` and `pve/monitoring-pve/README.md` before changing the homelab deployment. Never copy private IPs, DNS names, host paths, authentication configuration, credentials, certificates or tunnel tokens into this repository.
