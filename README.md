@@ -603,10 +603,10 @@ Check these in order:
 
 1. Confirm Prometheus has a `probe_success` series for the service.
 2. Confirm the series contains non-empty `host` and `app` labels. The dashboard discovers these labels dynamically.
-4. Confirm `value[1]` changes from `"1"` to another value when the service is unavailable.
-5. Open the dashboard's `/api/v1/query?query=probe_success` endpoint through the same origin and inspect the returned JSON.
-6. Confirm the dashboard's Nginx container can resolve and reach `prometheus:9090`.
-7. Confirm the Nginx container and Prometheus container share the same Docker network.
+3. Confirm `value[1]` changes from `"1"` to another value when the service is unavailable.
+4. Open the dashboard's `/api/v1/query?query=probe_success` endpoint through the same origin and inspect the returned JSON.
+5. Confirm the Nginx upstream matches the actual Prometheus endpoint configured for this deployment.
+6. A shared Docker network and the service name `prometheus:9090` are valid only for the generic single-host example above. In the split-guest homelab deployment, verify that the configured Prometheus guest endpoint is reachable from Nginx and that the guest firewall permits the connection.
 
 A useful mental model is:
 
