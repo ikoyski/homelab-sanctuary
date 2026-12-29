@@ -269,3 +269,13 @@ When the user asks for a larger refactor, explain the trade-offs first, preserve
 ## Homelab deployment context
 
 Before changing deployment, routing, environment variables, secrets, persistence or monitoring, read the private `ikoyski/myhomelab` repository's `docs/agent-start-here.md` and `docs/repository-catalog.md`, then inspect the target guest's Compose/Caddy definitions. This repository describes application code, not live runtime state. If the private deployment repository is unavailable, do not guess host/IP/port/mount/secret values or claim the service is running. Keep internal topology and private runtime values out of this repository.
+
+## Homelab deployment boundary
+
+- This repository owns Sanctuary application files and generic Nginx behavior. It does not own Proxmox guest placement, private IPs, host mounts, Caddy ingress, firewall rules or the live Prometheus endpoint.
+- In the current homelab design, the static site and Nginx same-origin API proxy run on the utility guest; Prometheus runs on a separate monitoring guest. Nginx reaches Prometheus across the guest network.
+- Do not assume Prometheus shares a Docker network with Sanctuary. Do not use Docker service-name DNS (for example, `prometheus`) as the cross-guest target.
+- Keep browser requests on the same-origin `/api/v1/` path. Do not make the browser talk directly to Prometheus or enable broad CORS to bypass the proxy.
+- The private `ikoyski/myhomelab` repository is authoritative for current mounts, active Caddy/Nginx deployment files, private endpoint values, authentication snippets and firewall policy. Read its architecture and the utility/monitoring guest READMEs before changing deployment behavior.
+- Generic examples in the public README are not the active homelab Compose contract. Never publish private host mappings, paths, credentials, certificate material or authentication settings.
+
