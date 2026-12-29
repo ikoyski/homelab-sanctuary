@@ -182,10 +182,10 @@ Do not put credentials, API tokens, private endpoints, or secrets in `index.html
 ## Nginx and deployment assumptions
 
 - The static app is served by a web server/container, commonly Nginx.
-- The browser queries Prometheus through a same-origin path beginning `/api/v1/`; Nginx is expected to proxy this path to the Prometheus service (typically `prometheus:9090` on the shared Docker network).
+- The browser queries Prometheus through a same-origin path beginning `/api/v1/`; Nginx is expected to proxy this path to the endpoint configured for the actual deployment. The generic single-host quick-start uses `prometheus:9090` on a shared Docker network; the current homelab deployment reaches Prometheus on a separate monitoring guest over the LAN. Do not assume the shared-network example applies to the homelab.
 - A typical homelab deployment may publish Nginx port 80 to a LAN port such as `86`, but do not hard-code a specific host IP or port into browser code.
 - The browser should not connect directly to an internal Docker hostname. Such hostnames resolve inside Docker networks, not necessarily on a user's device.
-- If modifying deployment files, inspect the actual Compose/Nginx configuration and network names first. Do not assume that a Docker network is explicitly named in the Compose file.
+- If modifying deployment files, inspect the actual Compose/Nginx configuration and network names first. Do not assume that a Docker network is explicitly named in the Compose file or that the Prometheus service is on the same Docker daemon. For private homelab deployment changes, consult the current `ikoyski/myhomelab` repository rather than guessing a host endpoint.
 - Keep Prometheus and exporter credentials/configuration outside the public static frontend. Do not expose administrative endpoints unnecessarily.
 
 ## Testing and verification
